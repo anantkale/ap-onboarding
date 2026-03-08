@@ -320,6 +320,7 @@ export default function OnboardingPage() {
     setReferenceData,
     addUploadMeta,
     upsertAnswer,
+    assignQuestion,
     getLayerStatuses,
   } = useOnboardingStore();
 

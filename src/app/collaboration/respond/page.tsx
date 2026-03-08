@@ -1,11 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { questionCatalog } from '@/lib/questionCatalog';
 
-export default function CollaborationRespondPage() {
+function CollaborationRespondContent() {
   const params = useSearchParams();
   const assignmentId = params.get('assignmentId') || '';
   const token = params.get('token') || '';
@@ -67,5 +67,13 @@ export default function CollaborationRespondPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CollaborationRespondPage() {
+  return (
+    <Suspense fallback={<div className="rounded-xl border bg-white p-5 text-sm">Loading response form...</div>}>
+      <CollaborationRespondContent />
+    </Suspense>
   );
 }
