@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Policy-Driven Autonomous AP Onboarding (Prototype)
 
-## Getting Started
+Enterprise-style Next.js prototype for AP onboarding with:
+- Tailored 7-layer policy questionnaire (plus scoping + review hub)
+- Upload + prefill (SOP CSV, CoA CSV, Cost Center CSV, DoA CSV, policy docs)
+- Simulated collaboration assignments with share-link responder flow
+- Layer completion statuses (Complete / Partial / Pending)
+- SOP generation, local versioning, JSON export, and client-side PDF download
 
-First, run the development server:
+No backend and no real email sending are used. State persists in `localStorage`.
 
+## Tech
+- Next.js (App Router) + TypeScript
+- Tailwind CSS + reusable UI components
+- react-hook-form + zod
+- Zustand persistence
+- CSV parsing: `papaparse`
+- DOCX parsing: `mammoth` (best-effort)
+- PDF export: `jspdf`
+
+## Run
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Open [http://localhost:3000](http://localhost:3000).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Routes
+- `/onboarding`
+  - Step 0: Initial Scoping (tailors layers/questions)
+  - Step 1: Uploads + Prefill Review
+  - Steps 2-8: Layers 1-7 questionnaire pages
+  - Step 9: Review hub (status table, export, activate)
+- `/collaboration`
+  - Assignment dashboard, filters, accept/reject flow
+- `/collaboration/respond?assignmentId=...&token=...`
+  - Share-link responder page that writes back into app state
+- `/sop`
+  - SOP viewer, version save, PDF download, SOP JSON export
+- `/inbox`
+  - Mock activated inbox + collaboration request panel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scoping Tailoring Rules
+- `poUsageBand = none` hides Layer 2 (PO/Matching) questions.
+- Manufacturing/distribution + 3-way match increases requirement for GR/receipt/freight questions.
+- Compliance modules are enabled from Phase 1 countries:
+  - VAT module: Germany, UK, Nordics
+  - India GST module: India
+- If ERP is not SAP, all `sap.*` questions are hidden.
+- If DoA exists, DoA upload/matrix questions are required.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Uploads + Prefill
+Supported upload types in Step 1:
+- `SOP Config CSV` columns: `policyKey,layer,value,valueType,scope,notes`
+- `CoA CSV` columns: `code,name,type,active,parentCode?`
+- `Cost Center CSV` columns: `id,name,active,ownerEmail,ownerName,entity`
+- `DoA CSV/XLSX` (CSV parsing in prototype)
+- Policy documents (`.pdf`, `.docx`, `.txt`) for heuristic suggestions
 
-## Learn More
+Prefilled answers are stored as `prefilled_needs_confirmation` and must be accepted/confirmed.
 
-To learn more about Next.js, take a look at the following resources:
+## Collaboration Flow
+For any question:
+1. Assign teammate (name/email/persona)
+2. Simulated outbound options:
+   - Copy email text (auto-copied)
+   - mailto link (shown in prompt)
+   - Share link to responder page
+3. Responder submits answer
+4. Controller accepts response to confirm answer
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+All assignment and answer updates are persisted with source references and audit trail.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## SOP + Export
+- `/sop` generates SOP text from scope + current answers.
+- Unanswered values show `TBD`; responded-not-accepted shows `Awaiting confirmation`.
+- Save snapshots as local SOP versions.
+- Download SOP PDF client-side.
+- Step 9 exports onboarding package JSON:
+  - scope profile
+  - answers + statuses + sources + history
+  - assignments + audit trails
+  - reference data metadata
+  - layer statuses
